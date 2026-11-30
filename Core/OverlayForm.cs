@@ -65,6 +65,11 @@ namespace ZoneShot.Core
             // Pas de « TopMost = true » : WinForms activerait la fenêtre. WS_EX_TOPMOST suffit.
             ShowInTaskbar = false;
             DoubleBuffered = true;
+            // Le clic ne doit ni sélectionner ce contrôle, ni passer par le traitement
+            // souris natif qui peut activer la Form malgré WS_EX_NOACTIVATE.
+            SetStyle(ControlStyles.Selectable, false);
+            SetStyle(ControlStyles.UserMouse, true);
+            TabStop = false;
             Cursor = Cursors.Cross;
             Text = "ZoneShot";
 
@@ -199,7 +204,14 @@ namespace ZoneShot.Core
         protected override void WndProc(ref Message m)
         {
             const int WM_DPICHANGED = 0x02E0;
+            const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
             if (m.Msg == WM_DPICHANGED) return;
+            if (m.Msg == WM_MOUSEACTIVATE)
+            {
+                // Ne pas utiliser MA_NOACTIVATEANDEAT : le clic doit toujours tracer/capturer.
+                m.Result = new IntPtr(MA_NOACTIVATE);
+                return;
+            }
             base.WndProc(ref m);
         }
 

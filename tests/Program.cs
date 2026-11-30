@@ -41,6 +41,23 @@ static class Program
             return;
         }
         Require(StartupService.LaunchCommand(@"C:\Program Files\ZoneShot\ZoneShot.exe")=="\"C:\\Program Files\\ZoneShot\\ZoneShot.exe\" --tray","Commande de démarrage avec chemin contenant des espaces");
+        using(var shot=new System.Drawing.Bitmap(80,60,System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+        using(var zones=ZoneDetector.Snapshot())
+        using(var overlay=new OverlayForm(shot,new System.Drawing.Rectangle(0,0,80,60),IntPtr.Zero,zones,false))
+        {
+            var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var getStyle=typeof(System.Windows.Forms.Control).GetMethod("GetStyle",flags);
+            Require(!(bool)getStyle.Invoke(overlay,new object[]{System.Windows.Forms.ControlStyles.Selectable}),"La sélection n'est pas sélectionnable au clic");
+            Require((bool)getStyle.Invoke(overlay,new object[]{System.Windows.Forms.ControlStyles.UserMouse}),"Traitement souris sans activation native");
+            var message=System.Windows.Forms.Message.Create(IntPtr.Zero,0x0021,IntPtr.Zero,IntPtr.Zero);
+            object[] activationArgs={message};
+            typeof(OverlayForm).GetMethod("WndProc",flags).Invoke(overlay,activationArgs);
+            Require(((System.Windows.Forms.Message)activationArgs[0]).Result==new IntPtr(3),"Le clic est conservé sans activer la sélection");
+            typeof(OverlayForm).GetMethod("OnMouseDown",flags).Invoke(overlay,new object[]{new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left,1,10,10,0)});
+            typeof(OverlayForm).GetMethod("OnMouseMove",flags).Invoke(overlay,new object[]{new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left,0,40,35,0)});
+            var selection=(System.Drawing.Rectangle)typeof(OverlayForm).GetField("selection",flags).GetValue(overlay);
+            Require(selection.Width==31 && selection.Height==26,"Le glisser de sélection fonctionne sans focus");
+        }
         var square=new List<Point>();
         Point[] corners={new Point(20,20),new Point(180,25),new Point(175,180),new Point(18,175),new Point(20,20)};
         for(int s=0;s<4;s++)for(int i=0;i<30;i++)square.Add(corners[s]+i/30.0*(corners[s+1]-corners[s])+new Vector(Math.Sin(i),Math.Cos(i)));

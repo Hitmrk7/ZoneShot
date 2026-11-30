@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '0.3.1',
+    [string]$Version = '0.3.2',
     [string]$RepositoryUrl = 'https://github.com/Hitmrk7/ZoneShot',
     [string]$PackageId = 'Hitmrk7.ZoneShot',
     [string]$OutputDirectory = 'artifacts\releases'

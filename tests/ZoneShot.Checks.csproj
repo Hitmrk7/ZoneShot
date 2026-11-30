@@ -1,14 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Velopack" Version="1.2.161" />
-    <Compile Include="../Core/StartupService.cs" Link="StartupService.cs" />
-    <Compile Include="../Core/SmartPen.cs" Link="SmartPen.cs" />
-    <Compile Include="../Core/AppearancePreset.cs" Link="AppearancePreset.cs" />
+    <ProjectReference Include="../ZoneShot.csproj" />
   </ItemGroup>
 </Project>

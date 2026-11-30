@@ -1,5 +1,10 @@
 # Historique des versions
 
+## 0.3.2
+
+- La fenêtre de sélection refuse explicitement l'activation au clic et évite le traitement souris natif susceptible de voler le focus au jeu. Le glisser de sélection reste disponible.
+- Ce correctif vise le bref retour Windows signalé au clic en plein écran sur LoL ; son effet sur le plein écran exclusif reste à confirmer en jeu.
+
 ## 0.3.1
 
 - Les captures sont enregistrées par défaut dans les données locales de l'application. ZoneShot ne teste plus l'écriture dans le dossier Images au démarrage, ce qui déclenchait les notifications de dossier protégé après installation.
