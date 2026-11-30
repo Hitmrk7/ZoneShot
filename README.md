@@ -10,7 +10,7 @@ Appuie sur ton raccourci, sélectionne la zone à partager : l'image est enregis
 
 [**Télécharger pour Windows**](https://github.com/Hitmrk7/ZoneShot/releases/latest) · [Signaler un problème](https://github.com/Hitmrk7/ZoneShot/issues) · [Historique des versions](CHANGELOG.md)
 
-![L'atelier d'annotation de ZoneShot](docs/images/editor.png)
+![ZoneShot prêt à capturer une zone de l’écran](docs/images/zoneshot.png)
 
 ## Capturer en jeu
 
