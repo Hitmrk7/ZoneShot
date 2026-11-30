@@ -1,0 +1,428 @@
+<Window x:Class="ZoneShot.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ZoneShot.UI"
+        Title="ZoneShot" Width="1200" Height="800" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Icon="/Assets/ZoneShot.ico"
+        Background="{StaticResource WindowFallbackBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="13" UseLayoutRounding="True"
+        FocusManager.FocusedElement="{Binding ElementName=NavCaptures}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid Background="{StaticResource StudioBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="ZoneShot"/>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="92"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <Border Margin="8,12,8,16" CornerRadius="18" Background="#55121A2B" BorderBrush="#283F506D" BorderThickness="1">
+                <DockPanel Margin="6,12,6,10">
+                    <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" TextAlignment="Center" FontSize="9" Foreground="{StaticResource TextMutedBrush}" Margin="0,12,0,4"/>
+                    <StackPanel>
+                        <RadioButton x:Name="NavCaptures" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" Checked="Nav_Checked" ToolTip="Captures" AutomationProperties.Name="Captures">
+                            <StackPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE91B;" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Captures" FontSize="9.5" Margin="0,7,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavHotkeys" Style="{StaticResource NavItem}" GroupName="Nav"  Checked="Nav_Checked" ToolTip="Raccourcis" AutomationProperties.Name="Raccourcis">
+                            <StackPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE765;" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Raccourcis" FontSize="9.5" Margin="0,7,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" GroupName="Nav"  Checked="Nav_Checked" ToolTip="Habillage" AutomationProperties.Name="Habillage">
+                            <StackPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE790;" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Habillage" FontSize="9.5" Margin="0,7,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" GroupName="Nav"  Checked="Nav_Checked" ToolTip="Réglages" AutomationProperties.Name="Réglages">
+                            <StackPanel><TextBlock Style="{StaticResource Icon}" Text="&#xE713;" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Réglages" FontSize="9.5" Margin="0,7,0,0" HorizontalAlignment="Center"/></StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ===== Contenu (surface opaque) ===== -->
+            <Border Grid.Column="1" Background="#79131A28" CornerRadius="20" Margin="4,12,18,16"
+                    BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+                <Grid>
+
+                    <!-- Page : Captures -->
+                    <Grid x:Name="PageCaptures" Margin="28,26,12,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="0,0,18,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,24,0">
+                                <TextBlock Text="Captures" Style="{StaticResource PageTitle}"/>
+                                <TextBlock x:Name="CaptureCount" Style="{StaticResource Muted}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Grid Width="210">
+                                    <TextBox x:Name="SearchBox" Padding="32,6,10,6" Height="32" TextChanged="Search_Changed"/>
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12.5" Margin="12,0,0,0" Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False"/>
+                                    <TextBlock x:Name="SearchHint" Text="Chercher un jour : hier, 25 nov." Margin="33,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}" IsHitTestVisible="False"/>
+                                </Grid>
+                                <Button Margin="8,0,0,0" Height="32" Click="OpenFolder_Click" ToolTip="Ouvrir le dossier des captures dans l'Explorateur">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13"/><TextBlock Text="Dossier" Margin="8,0,0,0"/></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource IconButton}" Content="&#xE916;" Width="32" Height="36" Margin="8,0,0,0" Click="CaptureDelayMenu_Click" ToolTip="Capture avec retardateur">
+                                    <Button.ContextMenu>
+                                        <ContextMenu Style="{StaticResource StudioContextMenu}">
+                                            <MenuItem Header="Capturer dans 3 secondes" Style="{StaticResource ActionMenuItem}" Tag="3" Click="CaptureDelayed_Click"/>
+                                            <MenuItem Header="Capturer dans 5 secondes" Style="{StaticResource ActionMenuItem}" Tag="5" Click="CaptureDelayed_Click"/>
+                                            <MenuItem Header="Capturer dans 10 secondes" Style="{StaticResource ActionMenuItem}" Tag="10" Click="CaptureDelayed_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                                <Button Style="{StaticResource AccentButton}" Click="Capture_Click" Height="36" Margin="14,0,0,0" Padding="14,0" ToolTip="Capturer une zone">
+                                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7A8;"/><TextBlock Text="Capturer" Margin="8,0,0,0" VerticalAlignment="Center"/><TextBlock x:Name="SidebarHotkey" Margin="14,0,0,0" Opacity="0.6" FontSize="10.5" VerticalAlignment="Center"/></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <ScrollViewer x:Name="CaptureScroll" Grid.Row="1" Margin="-6,18,0,0" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl x:Name="CaptureList" Margin="6,6,0,24" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,18">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Numeric}" Margin="10,1,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid x:Name="Tile" Width="{DynamicResource TileWidth}" Margin="0,0,20,22" Background="Transparent" Cursor="Hand"
+                                                              Tag="{Binding}" MouseLeftButtonUp="Card_Click" ToolTip="Ouvrir dans l'éditeur">
+                                                            <StackPanel>
+                                                                <Grid Height="{DynamicResource TileHeight}">
+                                                                    <Border x:Name="Frame" CornerRadius="12" Background="{StaticResource SunkenBrush}"
+                                                                            BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1">
+                                                                        <Border CornerRadius="11">
+                                                                            <Border.Background><ImageBrush ImageSource="{Binding Thumb}" Stretch="UniformToFill"/></Border.Background>
+                                                                        </Border>
+                                                                    </Border>
+                                                                    <Control x:Name="Marks" Style="{StaticResource CropMarks}" Margin="-6" Opacity="0"/>
+                                                                    <StackPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" Opacity="0">
+                                                                        <Button Style="{StaticResource OverlayIconButton}" Content="&#xE8C8;" ToolTip="Copier" Tag="{Binding}" Click="CardCopy_Click"/>
+                                                                        <Button Style="{StaticResource OverlayIconButton}" Content="&#xE838;" ToolTip="Afficher dans le dossier" Tag="{Binding}" Click="CardShow_Click"/>
+                                                                        <Button Style="{StaticResource OverlayIconButton}" Content="&#xE74D;" ToolTip="Mettre à la corbeille" Tag="{Binding}" Click="CardDelete_Click"/>
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                                <Grid Margin="1,9,1,0">
+                                                                    <TextBlock Text="{Binding TimeLabel}" FontSize="12.5" Typography.NumeralAlignment="Tabular"/>
+                                                                    <TextBlock Text="{Binding SizeLabel}" Style="{StaticResource Numeric}" HorizontalAlignment="Right"/>
+                                                                </Grid>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <DataTemplate.Triggers>
+                                                            <Trigger SourceName="Tile" Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+                                                                <Trigger.EnterActions>
+                                                                    <BeginStoryboard><Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="Marks" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                                                        <DoubleAnimation Storyboard.TargetName="Actions" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                                                    </Storyboard></BeginStoryboard>
+                                                                </Trigger.EnterActions>
+                                                                <Trigger.ExitActions>
+                                                                    <BeginStoryboard><Storyboard>
+                                                                        <DoubleAnimation Storyboard.TargetName="Marks" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                                                                        <DoubleAnimation Storyboard.TargetName="Actions" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                                                                    </Storyboard></BeginStoryboard>
+                                                                </Trigger.ExitActions>
+                                                            </Trigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <StackPanel x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,18,70" Visibility="Collapsed">
+                            <Grid x:Name="EmptyFrame" Width="180" Height="128" HorizontalAlignment="Center">
+                                <Border Width="132" Height="88" CornerRadius="12" Background="#1E273B" BorderBrush="#455674" BorderThickness="1" RenderTransformOrigin="0.5,0.5" Margin="0,-18,0,0">
+                                    <Border.RenderTransform><RotateTransform Angle="-9"/></Border.RenderTransform>
+                                </Border>
+                                <Border Width="132" Height="88" CornerRadius="12" Background="{StaticResource GlassBrush}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Margin="14,12,0,0">
+                                    <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="12" Opacity="0.4"/></Border.Effect>
+                                    <Path Width="32" Height="32" Stretch="Uniform" Stroke="#C9D7F7" StrokeThickness="1.3" Data="M1,11 V1 H11 M21,1 H31 V11 M31,21 V31 H21 M11,31 H1 V21"/>
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="EmptyTitle" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,26,0,6"/>
+                            <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="350"/>
+                            <StackPanel x:Name="EmptyKeys" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0"/>
+                            <Button Content="Capturer une zone" Click="Capture_Click" HorizontalAlignment="Center" Margin="0,18,0,0" Padding="20,9"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Page : Raccourcis -->
+                    <ScrollViewer x:Name="PageHotkeys" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="32,26,32,32" MaxWidth="820" HorizontalAlignment="Left">
+                            <TextBlock Text="Raccourcis" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Ils marchent partout, y compris en jeu en plein écran sans bordure." Style="{StaticResource Muted}" Margin="0,3,0,26"/>
+
+                            <TextBlock Text="Partout dans Windows" Style="{StaticResource GroupTitle}"/>
+                            <Border Style="{StaticResource Group}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Border Style="{StaticResource FirstRow}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                                <TextBlock Text="Capturer une zone" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock Text="Fige l'écran et ouvre la sélection. L'image est enregistrée et copiée." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Button x:Name="HotkeyButton" Grid.Column="1" MinWidth="150" Height="36" Padding="8,0" Click="Hotkey_Click" ToolTip="Changer la combinaison">
+                                                <Grid>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <StackPanel x:Name="HotkeyKeys" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="HotkeyText" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="12" Margin="12,0,2,0" Foreground="{StaticResource TextMutedBrush}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                                <TextBlock Text="Copier le texte d'une zone" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock Text="Le texte de la zone (image, vidéo, PDF) est copié. Aucune image n'est enregistrée." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Button x:Name="TextHotkeyButton" Grid.Column="1" MinWidth="150" Height="36" Padding="8,0" Click="TextHotkey_Click" ToolTip="Changer la combinaison">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <StackPanel x:Name="TextHotkeyKeys" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="TextHotkeyText" Visibility="Collapsed" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="12" Margin="12,0,2,0" Foreground="{StaticResource TextMutedBrush}"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="HotkeyError" Foreground="{StaticResource DangerBrush}" FontSize="12.5" Margin="2,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <TextBlock Style="{StaticResource Muted}" Margin="2,4,0,30" Foreground="{StaticResource TextMutedBrush}"
+                                       Text="Choisis une combinaison que ton jeu n'utilise pas. La touche Windows n'est pas prise en charge."/>
+
+                            <TextBlock Text="Pendant la sélection" Style="{StaticResource GroupTitle}"/>
+                            <Border Style="{StaticResource Group}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource FirstRow}" MinHeight="52">
+                                        <Grid>
+                                            <TextBlock Text="Capturer la zone en surbrillance (ou l'écran entier)" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="Clic"/></Border>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}" MinHeight="52">
+                                        <Grid>
+                                            <TextBlock Text="Tracer une zone à la main" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="Glisser"/></Border>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}" MinHeight="52">
+                                        <Grid>
+                                            <TextBlock Text="Proposer une zone plus grande ou plus petite" VerticalAlignment="Center"/>
+                                            <Border Style="{StaticResource KeyCap}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="Molette"/></Border>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}" MinHeight="52">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Annuler"/>
+                                                <TextBlock Text="Le jeu ne reçoit pas la touche Échap pendant la sélection." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource KeyCap}"><TextBlock Text="Échap"/></Border>
+                                                <TextBlock Text="ou" Margin="8,0,4,0" VerticalAlignment="Center" Foreground="{StaticResource TextMutedBrush}"/>
+                                                <Border Style="{StaticResource KeyCap}"><TextBlock Text="Clic droit"/></Border>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Page : Habillage -->
+                    <ScrollViewer x:Name="PageAppearance" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="32,26,32,32" MaxWidth="1000" HorizontalAlignment="Left">
+                            <TextBlock Text="Habillage" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Fond, marges, coins et ombre ajoutés autour d'une capture pour la partager. Réglages par défaut de l'éditeur." Style="{StaticResource Muted}" Margin="0,3,0,26"/>
+
+                            <Border Style="{StaticResource Group}" Margin="0,0,0,26">
+                                <Border Style="{StaticResource FirstRow}">
+                                    <Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,80,0">
+                                            <TextBlock Text="Habiller les captures à l'ouverture" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock Text="Sinon, l'habillage reste à activer dans l'éditeur." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="BeautifyDefault" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Appearance_Changed"/>
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="290"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Group}" Padding="18,16" Margin="0" VerticalAlignment="Top">
+                                    <StackPanel>
+                                        <TextBlock Text="Fond" Style="{StaticResource SectionTitle}" Margin="0,0,0,10"/>
+                                        <WrapPanel x:Name="AppearanceSwatches" Margin="0,0,-8,0"/>
+                                        <Grid Margin="0,12,0,2"><TextBlock Text="Marge" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="PaddingValue" Style="{StaticResource Numeric}" HorizontalAlignment="Right"/></Grid>
+                                        <Slider x:Name="PaddingSlider" Minimum="0" Maximum="200" ValueChanged="AppearanceSlider_Changed"/>
+                                        <Grid Margin="0,12,0,2"><TextBlock Text="Coins arrondis" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="RadiusValue" Style="{StaticResource Numeric}" HorizontalAlignment="Right"/></Grid>
+                                        <Slider x:Name="RadiusSlider" Minimum="0" Maximum="40" ValueChanged="AppearanceSlider_Changed"/>
+                                        <Grid Margin="0,12,0,2"><TextBlock Text="Ombre" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="ShadowValue" Style="{StaticResource Numeric}" HorizontalAlignment="Right"/></Grid>
+                                        <Slider x:Name="ShadowSlider" Minimum="0" Maximum="100" ValueChanged="AppearanceSlider_Changed"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Margin="20,0,0,0" CornerRadius="10" Background="{StaticResource SunkenBrush}"
+                                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" Padding="28" MinHeight="330">
+                                    <Viewbox Stretch="Uniform" MaxHeight="300">
+                                        <Border x:Name="PreviewFrame" Padding="60">
+                                            <Grid>
+                                                <Border x:Name="PreviewShadow" Background="Black">
+                                                    <Border.Effect><DropShadowEffect x:Name="PreviewShadowEffect" Direction="270" Color="Black"/></Border.Effect>
+                                                </Border>
+                                                <Border x:Name="PreviewImage" Width="640" Height="380" Background="#24262B">
+                                                    <Grid Margin="44,40">
+                                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+                                                        <Border Width="230" Height="20" CornerRadius="4" Background="#3A3D44" HorizontalAlignment="Left"/>
+                                                        <StackPanel Grid.Row="1" Margin="0,22,0,0">
+                                                            <Border Width="520" Height="10" CornerRadius="3" Background="#30333A" HorizontalAlignment="Left"/>
+                                                            <Border Width="470" Height="10" CornerRadius="3" Background="#30333A" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                                            <Border Width="360" Height="10" CornerRadius="3" Background="#30333A" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                                        </StackPanel>
+                                                        <Grid Grid.Row="2" Margin="0,30,0,0">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                                            <Border CornerRadius="6" Background="#2E3137"/>
+                                                            <Border Grid.Column="2" CornerRadius="6" Background="#2E3137"/>
+                                                            <Border Grid.Column="4" CornerRadius="6" Background="#2E3137"/>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </Viewbox>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Page : Réglages -->
+                    <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="32,26,32,32" MaxWidth="820" HorizontalAlignment="Left">
+                            <TextBlock Text="Réglages" Style="{StaticResource PageTitle}"/>
+                            <TextBlock Text="Où vont tes captures et ce qui se passe juste après." Style="{StaticResource Muted}" Margin="0,3,0,26"/>
+
+                            <TextBlock Text="Enregistrement" Style="{StaticResource GroupTitle}"/>
+                            <Border Style="{StaticResource Group}" Margin="0,0,0,8">
+                                <Border Style="{StaticResource FirstRow}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                            <TextBlock Text="Dossier des captures" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock x:Name="FolderText" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Ouvrir" Click="OpenFolder_Click"/>
+                                            <Button Content="Changer" Margin="8,0,0,0" Click="ChangeFolder_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Border>
+                            <TextBlock x:Name="FolderError" Foreground="{StaticResource DangerBrush}" FontSize="12.5" Margin="2,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+
+                            <TextBlock Text="Après une capture" Style="{StaticResource GroupTitle}" Margin="2,22,0,8"/>
+                            <Border Style="{StaticResource Group}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource FirstRow}">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,80,0">
+                                                <TextBlock Text="Afficher la miniature" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock Text="Une vignette apparaît en bas à droite pour copier, éditer ou glisser l'image. Elle ne prend pas le focus du jeu." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="ShowPreviewToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ShowPreview_Click"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="PreviewDurationCard" Style="{StaticResource Row}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                                                <TextBlock Text="Durée d'affichage" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock Text="Elle reste affichée tant que la souris est dessus." Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Slider x:Name="PreviewSecondsSlider" Width="180" Minimum="3" Maximum="15" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PreviewSeconds_Changed"/>
+                                                <TextBlock x:Name="PreviewSecondsText" Width="44" TextAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Numeric}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Application" Style="{StaticResource GroupTitle}"/>
+                            <Border Style="{StaticResource Group}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource FirstRow}">
+                                        <Grid>
+                                            <StackPanel Margin="0,0,80,0">
+                                                <TextBlock Text="Lancer avec Windows" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock x:Name="StartupDescription" Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="StartupToggle" Style="{StaticResource ToggleSwitch}" Click="Startup_Click" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Lancer ZoneShot avec Windows"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}">
+                                        <Grid>
+                                            <StackPanel Margin="0,0,80,0">
+                                                <TextBlock Text="Mises à jour automatiques" Style="{StaticResource SectionTitle}"/>
+                                                <TextBlock Text="Télécharger les nouveautés en arrière-plan. Tu choisis quand redémarrer." Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="AutoUpdateToggle" Style="{StaticResource ToggleSwitch}" Click="AutomaticUpdates_Click" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="Mises à jour automatiques"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource Row}">
+                                        <StackPanel>
+                                            <TextBlock x:Name="UpdateStatus" Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="CheckUpdateButton" Content="Vérifier les mises à jour" Click="CheckUpdates_Click"/>
+                                                <Button x:Name="RestartUpdateButton" Content="Redémarrer pour mettre à jour" Style="{StaticResource AccentButton}" Visibility="Collapsed" Click="RestartUpdate_Click" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="À propos" Style="{StaticResource GroupTitle}"/>
+                            <Border Style="{StaticResource Group}">
+                                <Border Style="{StaticResource FirstRow}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Image Source="/Assets/logo.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="ZoneShot" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock x:Name="AboutText" Style="{StaticResource Muted}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

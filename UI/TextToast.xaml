@@ -1,0 +1,39 @@
+<Window x:Class="ZoneShot.UI.TextToast"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ZoneShot" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+        Foreground="#EDEDEF" UseLayoutRounding="True">
+    <!-- Cette fenêtre vit sur son propre fil : elle charge ses propres ressources. -->
+    <Window.Resources>
+        <ResourceDictionary Source="pack://application:,,,/Themes/Theme.xaml"/>
+    </Window.Resources>
+
+    <Border x:Name="Root" Margin="18" Width="320" CornerRadius="12" Background="{StaticResource GlassBrush}"
+            BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Padding="14,12" Opacity="0"
+            TextElement.FontFamily="{StaticResource UiFont}">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.55"/>
+        </Border.Effect>
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="Slide" Y="18"/>
+        </Border.RenderTransform>
+        <StackPanel>
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="Badge" Width="22" Height="22" CornerRadius="11" Background="#2E46D19A">
+                        <TextBlock x:Name="BadgeIcon" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="11" Foreground="#46D19A"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock x:Name="Heading" Text="Texte copié" FontSize="13.5" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Content="&#xE8BB;" FontSize="11" ToolTip="Fermer" Click="Close_Click"/>
+            </Grid>
+            <Border x:Name="PreviewBox" Margin="0,10,0,0" CornerRadius="6" Background="#16171A" BorderBrush="#2A2C31" BorderThickness="1" Padding="10,8">
+                <TextBlock x:Name="Preview" FontFamily="Cascadia Mono, Consolas" FontSize="12" Foreground="#C9CBD1"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="92"/>
+            </Border>
+            <TextBlock x:Name="Detail" FontSize="11.5" Foreground="#A1A3AA" Margin="2,8,0,0" TextWrapping="Wrap" LineHeight="16"/>
+        </StackPanel>
+    </Border>
+</Window>

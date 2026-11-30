@@ -1,0 +1,29 @@
+# Build outputs and local verification
+bin/
+obj/
+artifacts/
+design/
+tools/make-design-sample.py
+*.user
+*.suo
+.vs/
+
+# Private working notes and assistant configuration
+AGENTS.md
+CLAUDE.md
+HISTORIQUE.md
+.claude/
+.codex/
+.agents/
+.aws/
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+settings.json
+*.log
+
+# Generated test outputs
+tests/bin/
+tests/obj/

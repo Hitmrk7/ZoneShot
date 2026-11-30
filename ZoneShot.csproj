@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- SDK Windows 10 (19041) : donne accès à l'OCR intégré de Windows (Windows.Media.Ocr). -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <!-- Garde l'ancien dossier de l'exe : Defender (« Dossiers contrôlés ») a autorisé ce chemin précis. -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\net10.0-windows\</OutputPath>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>ZoneShot</AssemblyName>
+    <RootNamespace>ZoneShot</RootNamespace>
+    <Version>0.3.0</Version>
+    <StartupObject>ZoneShot.Program</StartupObject>
+    <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;tests/**;design/**</DefaultItemExcludes>
+    <UpdateRepositoryUrl Condition="'$(UpdateRepositoryUrl)' == ''">https://github.com/Hitmrk7/ZoneShot</UpdateRepositoryUrl>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\ZoneShot.ico</ApplicationIcon>
+    <!-- Appli WPF : le manifeste est la bonne place pour la haute résolution (avertissement WinForms non pertinent). -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="ZoneShot.UpdateRepository" Value="$(UpdateRepositoryUrl)" />
+    <Resource Include="Assets\ZoneShot.ico" />
+    <Resource Include="Assets\logo.png" />
+    <None Remove="tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+</Project>
