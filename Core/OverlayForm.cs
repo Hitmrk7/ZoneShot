@@ -19,6 +19,7 @@ namespace ZoneShot.Core
         readonly ZoneDetector zones;
         readonly Point origin;
         readonly bool textMode;  // « Copier le texte d'une zone »   // coin haut-gauche du bureau virtuel (écran → client)
+        readonly CaptureDiagnostic diagnostic;
         Point start;
         Rectangle selection;
         bool pressed, dragging, closing;
@@ -55,6 +56,7 @@ namespace ZoneShot.Core
             this.textMode = textMode;
             this.shot = shot;
             this.previousWindow = previousWindow;
+            diagnostic = new CaptureDiagnostic(previousWindow);
             this.zones = zones;
             origin = virt.Location;
 
@@ -112,6 +114,7 @@ namespace ZoneShot.Core
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            diagnostic.Record("selection-shown");
             KeepOnTop();
             guard.Start();
             UpdateHover(Cursor.Position, false);
@@ -211,6 +214,37 @@ namespace ZoneShot.Core
                 // Ne pas utiliser MA_NOACTIVATEANDEAT : le clic doit toujours tracer/capturer.
                 m.Result = new IntPtr(MA_NOACTIVATE);
                 return;
+            }
+            // Control.WmMouseDown appelle SetCapture même avec UserMouse=true.
+            // Ici le calque couvre déjà le bureau virtuel : aucune capture souris
+            // n'est nécessaire. Traiter les messages directement évite aussi le
+            // ReleaseCapture automatique après OnMouseUp (qui ferme la fenêtre).
+            int x = (short)(m.LParam.ToInt64() & 0xffff);
+            int y = (short)((m.LParam.ToInt64() >> 16) & 0xffff);
+            switch (m.Msg)
+            {
+                case 0x0201: // WM_LBUTTONDOWN
+                case 0x0203: // WM_LBUTTONDBLCLK
+                    diagnostic.Record("mouse-down");
+                    OnMouseDown(new MouseEventArgs(MouseButtons.Left, 1, x, y, 0));
+                    return;
+                case 0x0202: // WM_LBUTTONUP
+                    diagnostic.Record("mouse-up");
+                    OnMouseUp(new MouseEventArgs(MouseButtons.Left, 1, x, y, 0));
+                    return;
+                case 0x0204: // WM_RBUTTONDOWN
+                    OnMouseDown(new MouseEventArgs(MouseButtons.Right, 1, x, y, 0));
+                    return;
+                case 0x0205: // WM_RBUTTONUP
+                    return;
+                case 0x0200: // WM_MOUSEMOVE
+                    OnMouseMove(new MouseEventArgs(pressed ? MouseButtons.Left : MouseButtons.None, 0, x, y, 0));
+                    return;
+                case 0x020A: // WM_MOUSEWHEEL : coordonnées écran
+                    var p = PointToClient(new Point(x, y));
+                    OnMouseWheel(new MouseEventArgs(MouseButtons.None, 0, p.X, p.Y,
+                        (short)((m.WParam.ToInt64() >> 16) & 0xffff)));
+                    return;
             }
             base.WndProc(ref m);
         }
@@ -550,10 +584,15 @@ namespace ZoneShot.Core
             closing = true;
             guard.Stop();
             if (scanTimer != null) scanTimer.Stop();
+            diagnostic.Record("before-hide");
             Hide();
-            if (previousWindow != IntPtr.Zero && Native.GetForegroundWindow() != previousWindow)
+            diagnostic.Record("after-hide");
+            // Ne jamais forcer le retour depuis une autre application (Alt+Tab).
+            if (previousWindow != IntPtr.Zero && Native.GetForegroundWindow() == Handle)
                 Native.SetForegroundWindow(previousWindow);
             Close();
+            diagnostic.Record("closed");
+            diagnostic.Complete();
         }
 
         protected override void Dispose(bool disposing)

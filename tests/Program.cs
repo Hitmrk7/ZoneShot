@@ -34,7 +34,7 @@ static class Program
                 ? new UpdateManager(new GithubSource(feed,null,false),null,locator)
                 : new UpdateManager(System.IO.Path.GetFullPath(feed),null,locator);
             var update=manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
-            Require(update!=null,"Nouvelle version détectée dans le flux local");
+            Require(update!=null,"Nouvelle version détectée dans le flux de mises à jour");
             manager.DownloadUpdatesAsync(update).GetAwaiter().GetResult();
             Require(manager.UpdatePendingRestart!=null,"Package téléchargé et prêt à installer");
             if(args.Contains("--apply")) manager.ApplyUpdatesAndRestart(update.TargetFullRelease,new[]{"--tray"});
@@ -53,10 +53,22 @@ static class Program
             object[] activationArgs={message};
             typeof(OverlayForm).GetMethod("WndProc",flags).Invoke(overlay,activationArgs);
             Require(((System.Windows.Forms.Message)activationArgs[0]).Result==new IntPtr(3),"Le clic est conservé sans activer la sélection");
-            typeof(OverlayForm).GetMethod("OnMouseDown",flags).Invoke(overlay,new object[]{new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left,1,10,10,0)});
-            typeof(OverlayForm).GetMethod("OnMouseMove",flags).Invoke(overlay,new object[]{new System.Windows.Forms.MouseEventArgs(System.Windows.Forms.MouseButtons.Left,0,40,35,0)});
+            void MouseMessage(int code,int x,int y)
+            {
+                object[] messageArgs={System.Windows.Forms.Message.Create(overlay.Handle,code,IntPtr.Zero,new IntPtr((y<<16)|(x&0xffff)))};
+                typeof(OverlayForm).GetMethod("WndProc",flags).Invoke(overlay,messageArgs);
+            }
+            IntPtr captureBefore=Native.GetCapture(), foregroundBefore=Native.GetForegroundWindow();
+            MouseMessage(0x0201,10,10);
+            Require(Native.GetCapture()==captureBefore,"Le clic ne s'approprie pas la souris");
+            MouseMessage(0x0200,40,35);
             var selection=(System.Drawing.Rectangle)typeof(OverlayForm).GetField("selection",flags).GetValue(overlay);
             Require(selection.Width==31 && selection.Height==26,"Le glisser de sélection fonctionne sans focus");
+            MouseMessage(0x0202,40,35);
+            Require(overlay.Result!=null && overlay.Result.Width==31 && overlay.Result.Height==26,"Le relâchement découpe la zone via les messages Windows");
+            Require(Native.GetCapture()==captureBefore,"Le relâchement préserve la capture souris existante");
+            Require(Native.GetForegroundWindow()==foregroundBefore,"La sélection et sa fermeture préservent la fenêtre active");
+            overlay.Result.Dispose();
         }
         var square=new List<Point>();
         Point[] corners={new Point(20,20),new Point(180,25),new Point(175,180),new Point(18,175),new Point(20,20)};

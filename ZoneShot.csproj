@@ -15,7 +15,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ZoneShot</AssemblyName>
     <RootNamespace>ZoneShot</RootNamespace>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
     <StartupObject>ZoneShot.Program</StartupObject>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;tests/**;design/**</DefaultItemExcludes>
     <UpdateRepositoryUrl Condition="'$(UpdateRepositoryUrl)' == ''">https://github.com/Hitmrk7/ZoneShot</UpdateRepositoryUrl>

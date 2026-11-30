@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 0.3.3
+
+- La sélection traite directement les clics et le glisser, sans les appels automatiques de WinForms qui prennent puis relâchent la capture souris.
+- La fermeture ne force plus le retour vers la fenêtre précédente si une autre application est devenue active.
+- Un diagnostic local remplace le précédent à chaque sélection dans `%LOCALAPPDATA%\ZoneShot\capture-diagnostic.log` : étapes, état du premier plan et minimisation uniquement, sans images ni titres de fenêtres. Aucun envoi automatique. Il couvre aussi la seconde suivant la fermeture.
+- La disparition du retour Windows en plein écran exclusif sur LoL reste à vérifier en jeu ; la version 0.3.2 n'a pas suffi lors du nouvel essai utilisateur.
+
 ## 0.3.2
 
 - La fenêtre de sélection refuse explicitement l'activation au clic et évite le traitement souris natif susceptible de voler le focus au jeu. Le glisser de sélection reste disponible.
