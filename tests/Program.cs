@@ -6,6 +6,7 @@ using System.Windows.Media;
 using ZoneShot.Core;
 using Velopack;
 using Velopack.Locators;
+using Velopack.Sources;
 
 static class Program
 {
@@ -21,13 +22,17 @@ static class Program
         }
         if (args.Length >= 4 && args[0] == "--verify-update")
         {
-            string feed=System.IO.Path.GetFullPath(args[1]), root=System.IO.Path.GetFullPath(args[2]), version=args[3];
+            string feed=args[1], root=System.IO.Path.GetFullPath(args[2]), version=args[3];
             var packages=System.IO.Path.Combine(root,"packages");
             System.IO.Directory.CreateDirectory(packages);
-            var locator=new TestVelopackLocator("Hitmrk7.ZoneShot.Validation",version,packages,
+            string manifest=System.IO.Path.Combine(root,"current","sq.version");
+            string id=System.Xml.Linq.XDocument.Load(manifest).Descendants().First(e=>e.Name.LocalName=="id").Value;
+            var locator=new TestVelopackLocator(id,version,packages,
                 System.IO.Path.Combine(root,"current"),root,System.IO.Path.Combine(root,"Update.exe"),"win",null,null,
                 System.IO.Path.Combine(root,"current","ZoneShot.exe"));
-            var manager=new UpdateManager(feed,null,locator);
+            var manager=feed.StartsWith("https://github.com/",StringComparison.OrdinalIgnoreCase)
+                ? new UpdateManager(new GithubSource(feed,null,false),null,locator)
+                : new UpdateManager(System.IO.Path.GetFullPath(feed),null,locator);
             var update=manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
             Require(update!=null,"Nouvelle version détectée dans le flux local");
             manager.DownloadUpdatesAsync(update).GetAwaiter().GetResult();
