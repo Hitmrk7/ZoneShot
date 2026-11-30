@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 0.3.1
+
+- Les captures sont enregistrées par défaut dans les données locales de l'application. ZoneShot ne teste plus l'écriture dans le dossier Images au démarrage, ce qui déclenchait les notifications de dossier protégé après installation.
+- Les anciennes captures du dossier Images restent affichées dans la galerie, sans déplacement automatique.
+- La lecture du dossier de capture ne crée plus de fichier de test. Un dossier personnalisé indisponible utilise le dossier local après échec d'une sauvegarde réelle.
+
 ## 0.3.0
 
 Première version distribuée avec un installateur Windows.

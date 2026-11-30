@@ -106,18 +106,23 @@ namespace ZoneShot.UI
         {
             if (!IsLoaded) return;
             string folder = CaptureService.Folder;
-            List<CaptureItem> items = await Task.Run(() => ReadCaptures(folder));
+            string[] folders = CaptureService.GalleryFolders.ToArray();
+            List<CaptureItem> items = await Task.Run(() => folders.SelectMany(ReadCaptures)
+                .OrderByDescending(c => c.Date).Take(300).ToList());
             allCaptures = items;
             ApplyFilter();
             string shortFolder = folder.Replace(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "~");
-            CaptureCount.Text = (items.Count == 0 ? "Aucune capture" : items.Count + (items.Count > 1 ? " captures" : " capture")) + " dans " + shortFolder;
+            CaptureCount.Text = (items.Count == 0 ? "Aucune capture" : items.Count + (items.Count > 1 ? " captures" : " capture")) + ". Enregistrement : " + shortFolder;
         }
 
         static List<CaptureItem> ReadCaptures(string folder)
         {
             var list = new List<CaptureItem>();
             if (!Directory.Exists(folder)) return list;
-            var files = new DirectoryInfo(folder).GetFiles("*.png").OrderByDescending(f => f.LastWriteTime).Take(300);
+            FileInfo[] files;
+            try { files = new DirectoryInfo(folder).GetFiles("*.png").OrderByDescending(f => f.LastWriteTime).Take(300).ToArray(); }
+            catch (IOException) { return list; }
+            catch (UnauthorizedAccessException) { return list; }
             foreach (var f in files)
             {
                 try

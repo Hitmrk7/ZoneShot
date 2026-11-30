@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Threading;
@@ -115,24 +116,28 @@ namespace ZoneShot.Core
             get
             {
                 string chosen = Settings.Current.CaptureFolder;
-                if (!string.IsNullOrEmpty(chosen) && IsWritable(chosen)) return chosen;
+                if (!string.IsNullOrEmpty(chosen) && !string.Equals(chosen, failedFolder, StringComparison.OrdinalIgnoreCase)) return chosen;
                 return DefaultFolder();
             }
         }
 
-        // Images\ZoneShot si possible ; sinon (ex. « Dossiers contrôlés » de Defender) un dossier de secours.
-        static string defaultFolder;
-        static string DefaultFolder()
+        // Lire le dossier ne doit jamais écrire un fichier de test dans Images : cela
+        // déclenchait Defender à chaque nouvel emplacement/version de l'exécutable.
+        static string failedFolder;
+        static string DefaultFolder() => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZoneShot", "Captures");
+
+        public static IEnumerable<string> GalleryFolders
         {
-            if (defaultFolder != null) return defaultFolder;
-            string[] candidates =
+            get
             {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ZoneShot"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZoneShot", "Captures")
-            };
-            foreach (string dir in candidates)
-                if (IsWritable(dir)) return defaultFolder = dir;
-            return defaultFolder = Path.GetTempPath();
+                string primary = Folder;
+                yield return primary;
+                string previous = string.IsNullOrEmpty(Settings.Current.CaptureFolder)
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ZoneShot")
+                    : Settings.Current.CaptureFolder;
+                if (!string.Equals(primary, previous, StringComparison.OrdinalIgnoreCase)) yield return previous;
+            }
         }
 
         public static bool IsWritable(string dir)
@@ -151,6 +156,19 @@ namespace ZoneShot.Core
         public static string SaveNew(BitmapSource image, string suffix = "")
         {
             string folder = Folder;
+            try { return SaveInFolder(image, suffix, folder); }
+            catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException) &&
+                !string.Equals(folder, DefaultFolder(), StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Error("Dossier de capture indisponible, utilisation du dossier local : " + ex.Message);
+                failedFolder = folder;
+                return SaveInFolder(image, suffix, DefaultFolder());
+            }
+        }
+
+        static string SaveInFolder(BitmapSource image, string suffix, string folder)
+        {
+            Directory.CreateDirectory(folder);
             string name = "ZoneShot_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss") + suffix;
             string path = Path.Combine(folder, name + ".png");
             for (int i = 2; File.Exists(path); i++) path = Path.Combine(folder, name + "_" + i + ".png");

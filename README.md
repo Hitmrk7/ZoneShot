@@ -49,7 +49,7 @@ L'installateur inclut le runtime .NET : aucune installation séparée de .NET n'
 
 **Configuration visée : Windows 11 x64.** Le projet cible les API de Windows 10 version 2004 et ultérieures, mais les essais en jeu ont été réalisés sous Windows 11. La première version distribuée n'est pas signée numériquement ; Windows peut afficher un avertissement d'éditeur inconnu.
 
-Si l'accès au dossier Images est refusé par Windows, ZoneShot utilise un dossier de secours. Le dossier effectivement utilisé apparaît dans **Réglages**.
+Par défaut, les nouvelles captures sont enregistrées dans les données locales de l'application, pour éviter les demandes d'accès au dossier Images protégé par Windows. Les anciennes captures d'Images\ZoneShot restent visibles dans la galerie sans être déplacées. Tu peux choisir un autre dossier dans **Réglages** ; les restrictions de Windows s'appliquent alors à ce dossier.
 
 ## Au quotidien
 
@@ -71,7 +71,7 @@ Les mises à jour proviennent des versions publiées sur ce dépôt GitHub. Dans
 Les captures, le texte reconnu et les réglages restent sur ton ordinateur : ZoneShot ne les téléverse pas. Les recherches et téléchargements de mises à jour contactent GitHub. L'OCR est fourni par Windows.
 
 - Réglages et journal d'erreurs : `%APPDATA%\ZoneShot`.
-- Captures : dossier Images\ZoneShot ou dossier choisi dans l'application ; secours dans `%LOCALAPPDATA%\ZoneShot\Captures`.
+- Captures : `%LOCALAPPDATA%\ZoneShot\Captures`, ou dossier choisi dans l'application. Les anciennes images d'Images\ZoneShot restent accessibles dans la galerie.
 - Installation : `%LOCALAPPDATA%\Hitmrk7.ZoneShot`.
 
 ## Compiler et contribuer
@@ -88,7 +88,7 @@ dotnet run -c Release --project tests/ZoneShot.Checks.csproj
 Pour générer l'installateur autonome :
 
 ```powershell
-./tools/package.ps1 -Version 0.3.0
+./tools/package.ps1 -Version 0.3.1
 ```
 
 Les fichiers distribuables sont générés dans `artifacts/releases`. Le workflow **Release** fabrique et publie l'installateur et le flux de mises à jour lorsqu'un tag `vX.Y.Z` est poussé. Voir [la procédure de publication](docs/RELEASING.md).
