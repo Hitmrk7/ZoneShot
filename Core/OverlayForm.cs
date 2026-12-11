@@ -22,6 +22,15 @@ namespace ZoneShot.Core
         readonly CaptureDiagnostic diagnostic;
         Point start;
         Rectangle selection;
+
+        // Curseur virtuel : quand le jeu bloque le vrai curseur (voir SelectionMouse).
+        SelectionMouse mouse;
+        bool virtualCursor;
+        Point cursorScreen;
+        Cursor blankCursor;
+
+        // Position de la souris en coordonnées écran (virtuelle si le jeu bloque le curseur).
+        Point CursorScreen { get { return virtualCursor ? cursorScreen : Cursor.Position; } }
         bool pressed, dragging, closing;
 
         // Détection automatique : zones sous la souris (petite → grande) et celle proposée.
@@ -89,13 +98,13 @@ namespace ZoneShot.Core
             shot.UnlockBits(data);
 
             guard = new System.Windows.Forms.Timer { Interval = 50 };
-            guard.Tick += delegate { KeepOnTop(); };
+            guard.Tick += delegate { KeepOnTop(); if (mouse != null) mouse.Alive = Environment.TickCount; };
 
             // Nouvelles zones internes lues en arrière-plan : on met à jour la proposition.
             zones.ZonesChanged += () =>
             {
                 if (closing || !IsHandleCreated) return;
-                try { BeginInvoke((MethodInvoker)(() => { if (!dragging && !closing && !scanning) UpdateHover(Cursor.Position, false); })); } catch { }
+                try { BeginInvoke((MethodInvoker)(() => { if (!dragging && !closing && !scanning) UpdateHover(CursorScreen, false); })); } catch { }
             };
         }
 
@@ -117,7 +126,69 @@ namespace ZoneShot.Core
             diagnostic.Record("selection-shown");
             KeepOnTop();
             guard.Start();
-            UpdateHover(Cursor.Position, false);
+            StartMouse();
+            UpdateHover(CursorScreen, false);
+        }
+
+        void StartMouse()
+        {
+            var screens = Array.ConvertAll(Screen.AllScreens, sc => sc.Bounds);
+            mouse = new SelectionMouse(this, Cursor.Position, screens);
+            mouse.Locked += () =>
+            {
+                if (closing) return;
+                diagnostic.Record("virtual-cursor");
+                cursorScreen = Cursor.Position;
+                virtualCursor = true;
+                blankCursor = SelectionMouse.CreateBlankCursor();
+                Cursor = blankCursor;
+            };
+            mouse.Moved += p =>
+            {
+                if (closing || !virtualCursor) return;
+                InvalidateCursor();
+                cursorScreen = p;
+                InvalidateCursor();
+                Point c = PointToClient(p);
+                OnMouseMove(new MouseEventArgs(pressed ? MouseButtons.Left : MouseButtons.None, 0, c.X, c.Y, 0));
+            };
+            mouse.Button += (button, down, p) =>
+            {
+                if (closing || !virtualCursor) return;
+                Point c = PointToClient(p);
+                var e = new MouseEventArgs(button, 1, c.X, c.Y, 0);
+                if (down) OnMouseDown(e); else OnMouseUp(e);
+            };
+            mouse.Wheel += (delta, p) =>
+            {
+                if (closing || !virtualCursor) return;
+                Point c = PointToClient(p);
+                OnMouseWheel(new MouseEventArgs(MouseButtons.None, 0, c.X, c.Y, delta));
+            };
+            mouse.Start();
+        }
+
+        Rectangle CursorRect()
+        {
+            Point c = PointToClient(cursorScreen);
+            return new Rectangle(c.X - 12, c.Y - 12, 25, 25);
+        }
+
+        void InvalidateCursor() { if (virtualCursor) Invalidate(CursorRect()); }
+
+        // Croix dessinée par la sélection en mode curseur virtuel (même allure que Cursors.Cross, lisible sur tout fond).
+        void DrawVirtualCursor(Graphics g)
+        {
+            Point c = PointToClient(cursorScreen);
+            g.SmoothingMode = SmoothingMode.None;
+            using (var dark = new Pen(Color.FromArgb(190, 0, 0, 0), 3))
+            using (var light = new Pen(Color.White, 1))
+            {
+                g.DrawLine(dark, c.X - 10, c.Y, c.X + 10, c.Y);
+                g.DrawLine(dark, c.X, c.Y - 10, c.X, c.Y + 10);
+                g.DrawLine(light, c.X - 9, c.Y, c.X + 9, c.Y);
+                g.DrawLine(light, c.X, c.Y - 9, c.X, c.Y + 9);
+            }
         }
 
         // Recalcule la zone proposée sous la souris (point en coordonnées écran).
@@ -208,6 +279,19 @@ namespace ZoneShot.Core
         {
             const int WM_DPICHANGED = 0x02E0;
             const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3;
+            switch (m.Msg)
+            {
+                // Diagnostic : messages qui révèlent une activation, une perte de
+                // capture ou un changement de mode d'affichage pendant la sélection.
+                case 0x0006: diagnostic.Record("msg WM_ACTIVATE w=" + m.WParam.ToInt64()); break;
+                case 0x001C: diagnostic.Record("msg WM_ACTIVATEAPP w=" + m.WParam.ToInt64()); break;
+                case 0x0086: diagnostic.Record("msg WM_NCACTIVATE w=" + m.WParam.ToInt64()); break;
+                case 0x0007: diagnostic.Record("msg WM_SETFOCUS"); break;
+                case 0x0008: diagnostic.Record("msg WM_KILLFOCUS"); break;
+                case 0x0215: diagnostic.Record("msg WM_CAPTURECHANGED"); break;
+                case 0x007E: diagnostic.Record("msg WM_DISPLAYCHANGE " + (m.LParam.ToInt64() & 0xffff) + "x" + ((m.LParam.ToInt64() >> 16) & 0xffff)); break;
+                case WM_MOUSEACTIVATE: diagnostic.Record("msg WM_MOUSEACTIVATE"); break;
+            }
             if (m.Msg == WM_DPICHANGED) return;
             if (m.Msg == WM_MOUSEACTIVATE)
             {
@@ -219,6 +303,9 @@ namespace ZoneShot.Core
             // Ici le calque couvre déjà le bureau virtuel : aucune capture souris
             // n'est nécessaire. Traiter les messages directement évite aussi le
             // ReleaseCapture automatique après OnMouseUp (qui ferme la fenêtre).
+            // Curseur virtuel : les vrais messages souris ne reflètent que la position
+            // imposée par le jeu (centre de l'écran) ; seuls ceux du hook comptent.
+            if (virtualCursor && (m.Msg >= 0x0200 && m.Msg <= 0x020A)) return;
             int x = (short)(m.LParam.ToInt64() & 0xffff);
             int y = (short)((m.LParam.ToInt64() >> 16) & 0xffff);
             switch (m.Msg)
@@ -258,7 +345,7 @@ namespace ZoneShot.Core
             g.PixelOffsetMode = PixelOffsetMode.Half;
             Rectangle clip = e.ClipRectangle;
             g.DrawImage(dimmed, clip, clip, GraphicsUnit.Pixel);
-            if (scanning) { PaintScan(g); return; }
+            if (scanning) { PaintScan(g); if (virtualCursor) DrawVirtualCursor(g); return; }
 
             Rectangle zone = dragging ? selection : hover;
             if (zone.Width > 0 && zone.Height > 0)
@@ -271,11 +358,12 @@ namespace ZoneShot.Core
             }
             if (!dragging)
             {
-                Rectangle b = RectangleToClient(Screen.FromPoint(Cursor.Position).Bounds);
+                Rectangle b = RectangleToClient(Screen.FromPoint(CursorScreen).Bounds);
                 DrawLabel(g, (textMode ? "Copier le texte  •  clic = zone en surbrillance" : "Clic = capturer la zone en surbrillance")
                            + "  •  glisser = tracer  •  molette = zone plus grande / plus petite  •  Échap = annuler",
                           new Point(b.X + b.Width / 2, b.Y + 24), true);
             }
+            if (virtualCursor) DrawVirtualCursor(g);
         }
 
         // Ambre de ZoneShot (même couleur que l'interface).
@@ -552,7 +640,7 @@ namespace ZoneShot.Core
         {
             if (dragging || scanning || candidates == null) return;
             level += e.Delta > 0 ? 1 : -1;
-            UpdateHover(Cursor.Position, true);
+            UpdateHover(CursorScreen, true);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
@@ -561,7 +649,7 @@ namespace ZoneShot.Core
             pressed = false;
             if (!dragging || selection.Width < 4 || selection.Height < 4)
                 selection = hover.Width > 0 && hover.Height > 0 ? hover                  // clic simple : zone proposée
-                          : RectangleToClient(Screen.FromPoint(Cursor.Position).Bounds); // sinon l'écran entier
+                          : RectangleToClient(Screen.FromPoint(CursorScreen).Bounds); // sinon l'écran entier
             dragging = false;
             selection.Intersect(new Rectangle(0, 0, shot.Width, shot.Height));
             try { Result = shot.Clone(selection, PixelFormat.Format32bppArgb); }
@@ -577,19 +665,32 @@ namespace ZoneShot.Core
 
         public void Cancel() { CloseAndReturn(); }
 
+        internal static bool RestoreForeground(IntPtr previous, IntPtr selectionWindow,
+            Func<IntPtr> getForeground, Func<IntPtr, bool> restore)
+        {
+            if (previous == IntPtr.Zero) return false;
+            IntPtr foreground = getForeground();
+            // Windows peut renvoyer NULL après la désactivation du jeu.
+            // C'est précisément le cas constaté dans le diagnostic utilisateur.
+            // Une autre application active reste en revanche prioritaire (Alt+Tab).
+            if (foreground != IntPtr.Zero && foreground != selectionWindow) return false;
+            return restore(previous);
+        }
+
         // Ferme l'écran de sélection et rend la main au jeu.
         void CloseAndReturn()
         {
             if (closing) return;
             closing = true;
             guard.Stop();
+            if (mouse != null) mouse.Dispose(); // le jeu retrouve la souris
             if (scanTimer != null) scanTimer.Stop();
             diagnostic.Record("before-hide");
             Hide();
             diagnostic.Record("after-hide");
-            // Ne jamais forcer le retour depuis une autre application (Alt+Tab).
-            if (previousWindow != IntPtr.Zero && Native.GetForegroundWindow() == Handle)
-                Native.SetForegroundWindow(previousWindow);
+            bool restored = RestoreForeground(previousWindow, Handle,
+                Native.GetForegroundWindow, Native.SetForegroundWindow);
+            diagnostic.Record("foreground-return-result=" + restored);
             Close();
             diagnostic.Record("closed");
             diagnostic.Complete();
@@ -597,7 +698,12 @@ namespace ZoneShot.Core
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { guard.Dispose(); dimmed.Dispose(); if (scanTimer != null) scanTimer.Dispose(); }
+            if (disposing)
+            {
+                guard.Dispose(); dimmed.Dispose(); if (scanTimer != null) scanTimer.Dispose();
+                if (mouse != null) mouse.Dispose();
+                if (blankCursor != null) blankCursor.Dispose();
+            }
             base.Dispose(disposing);
         }
     }

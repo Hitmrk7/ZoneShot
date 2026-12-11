@@ -21,6 +21,12 @@ namespace ZoneShot.Core
 
         public bool IsSelecting { get { return overlay != null; } }
 
+        public CaptureService()
+        {
+            // Écrans HDR : prépare Direct3D en arrière-plan pour que la première capture ne tarde pas.
+            ThreadPool.QueueUserWorkItem(_ => HdrCapture.Prewarm());
+        }
+
         // À appeler sur le fil de l'interface.
         // textMode = true : on ne garde pas l'image, on copie le texte qu'elle contient (OCR).
         public void Start() { Start(false); }
@@ -40,6 +46,9 @@ namespace ZoneShot.Core
                 shot = new Bitmap(virt.Width, virt.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                 using (var g = Graphics.FromImage(shot))
                     g.CopyFromScreen(virt.Left, virt.Top, 0, 0, virt.Size, CopyPixelOperation.SourceCopy);
+                // Écrans en HDR : GDI coupe les hautes lumières (image cramée). On relit ces écrans
+                // en 16 bits et on les ramène en SDR ; sans HDR, rien ne change.
+                HdrCapture.Apply(shot, virt);
             }
             catch (Exception ex)
             {

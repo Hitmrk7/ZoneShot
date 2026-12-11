@@ -18,8 +18,10 @@ Appuie sur ton raccourci, sélectionne la zone à partager : l'image est enregis
 - **League of Legends en plein écran sans bordure** : fonctionnement validé sur la configuration de développement. Aucun accès à la mémoire du jeu, injection ou interception de DirectX : ZoneShot utilise les API Windows.
 - **Deux écrans et bureau Windows** : trace une zone ou utilise la détection des fenêtres et des éléments au survol.
 - **Sans quitter ton action** : la sélection, la miniature et la notification de texte sont conçues pour ne pas prendre le focus.
+- **Écrans HDR** : les captures ne sont pas cramées ; l'image HDR est relue en 16 bits et ramenée en SDR selon la luminosité réglée dans Windows.
+- **Jeux qui bloquent le curseur** (par exemple Monster Hunter Wilds) : la sélection affiche son propre curseur, qui suit la souris.
 
-La compatibilité avec tous les jeux et leurs systèmes de protection n'est pas garantie. Une capture en mode **plein écran** a également fonctionné sur LoL lors d'un essai utilisateur, avec un bref retour Windows au clic. La version 0.3.2 n'a pas supprimé cette transition lors d'un nouvel essai. La version 0.3.3 évite aussi la capture automatique de la souris par WinForms ; l'absence de transition visuelle en plein écran exclusif reste à confirmer. ZoneShot est indépendant de Riot Games et n'est ni affilié ni approuvé par Riot Games.
+La compatibilité avec tous les jeux et leurs systèmes de protection n'est pas garantie. La capture fonctionne aussi sur LoL en mode **plein écran** (exclusif), mais avec un bref passage par Windows : dès que la sélection s'affiche, le jeu quitte son mode d'affichage exclusif, puis il y revient après la capture. Une fenêtre ordinaire ne peut pas s'afficher par-dessus ce mode sans ce changement, et ZoneShot n'injecte rien dans le jeu pour l'éviter. Pour une capture sans transition, utilise le mode **plein écran sans bordure**. ZoneShot est indépendant de Riot Games et n'est ni affilié ni approuvé par Riot Games.
 
 ## Un atelier pour préparer tes captures
 
@@ -88,7 +90,7 @@ dotnet run -c Release --project tests/ZoneShot.Checks.csproj
 Pour générer l'installateur autonome :
 
 ```powershell
-./tools/package.ps1 -Version 0.3.3
+./tools/package.ps1 -Version 0.3.4
 ```
 
 Les fichiers distribuables sont générés dans `artifacts/releases`. Le workflow **Release** fabrique et publie l'installateur et le flux de mises à jour lorsqu'un tag `vX.Y.Z` est poussé. Voir [la procédure de publication](docs/RELEASING.md).

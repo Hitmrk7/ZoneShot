@@ -13,9 +13,11 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <LangVersion>latest</LangVersion>
+    <!-- Capture HDR : appels COM DXGI/Direct3D par la table virtuelle (Core/HdrCapture.cs). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ZoneShot</AssemblyName>
     <RootNamespace>ZoneShot</RootNamespace>
-    <Version>0.3.3</Version>
+    <Version>0.3.4</Version>
     <StartupObject>ZoneShot.Program</StartupObject>
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**;tests/**;design/**</DefaultItemExcludes>
     <UpdateRepositoryUrl Condition="'$(UpdateRepositoryUrl)' == ''">https://github.com/Hitmrk7/ZoneShot</UpdateRepositoryUrl>
